@@ -66,11 +66,13 @@ A useragent was also logged:
 User-Agent: BREW-Applet/0x01010EA7
  (BREW/01.00.04.608; DeviceId: 1420; Lang: en)
  ```
- Doesn't seem to have any use for an ADS though.
+ It doesn't seem to have any use for an ADS though.
 
  # Now the main problem... AppFac
  All phones attempt to grab AppFac and use it as a handler. On Verizon phones, it's currently not possible to get past the authentication its requesting. 
+
 (Some phones such as the LG EnV2 request CertFac instead of AppFac, but since majority of phones request AppFac, that will be the testing file instead of CertFac for now). 
+
 However on an nTelos phone, it skips auth and goes right to the action that grabs categories (`?action=getCategoryList`) which allowed better logs on the custom server, along with no error code on the phone (says "Sorry, no items found" instead).
  Interestingly, it first requests a file called **ads.txt** in a /ads folder. Creating a blank one on the server seemed to make it go to the next step using AppFac.
  ```
@@ -89,6 +91,7 @@ However on an nTelos phone, it skips auth and goes right to the action that grab
   X-BREWACCEPT: application/vnd.qualcomm.qis.pkg, application/vnd.qualcomm.brew.app.res, application/vnd.qualcomm.brew.app, application/vnd.qualcomm.brew.firmware
   ```
 (87 is nTelos's carrier ID)
+
 What it was doing is check for ads.txt, see it's there, then use AppFac to get the category list. It's not requesting it in a common format like plain text or XML/JSON or anything like that, it's trying to use BREW-specific MIME types (accepts "application" in specific Qualcomm pkg/res/firmware file types). With the help of Claude **(disclaimer - AI assistance was used in some parts of this research)**, a python script was created that acted as a relay and handled the `getCategoryList` action by trying requests and MIME headers the phone may want. It would also create a dummy **getCategoryList.txt** file containing possible headers the phone may recognize... to no success. 
 
 After going through some phone's firmware files and EFS (Embedded File System), there were a few files and strings that helped. One useful file was "persistence.db" which contained cached data of a list of BREW apps in the BREW app store on the phone. This discovery revealed that getCategoryList wasn't in plain text, but rather in a structured binary TLV format. Another python script by Claude restructured the getCategoryList.txt file to the binary data. It would still fail, meaning the structure must be either requesting it in a specific format or using encryption.
